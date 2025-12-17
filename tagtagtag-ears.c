@@ -29,6 +29,7 @@
 #include <linux/module.h>
 #include <linux/kernel.h>
 #include <linux/platform_device.h>
+#include <linux/of.h>
 #include <linux/of_device.h>
 #include <linux/gpio/consumer.h>
 #include <linux/fs.h>
@@ -146,7 +147,7 @@ static ssize_t ear_write(struct file *file, const char __user *buffer, size_t le
 
 static int init_ear(struct device *dev, struct tagtagtagear_data *priv, struct class *ears_class, int major, int minor, const char* encoder_name, const char* motor_name);
 static int tagtagtagears_probe(struct platform_device *pdev);
-static int tagtagtagears_remove(struct platform_device *pdev);
+static void tagtagtagears_remove(struct platform_device *pdev);
 
 static int position_add(int position, int increment);
 
@@ -885,7 +886,7 @@ static int tagtagtagears_probe(struct platform_device *pdev) {
     }
 
 	// Create device class
-	priv->ears_class = class_create(THIS_MODULE, DEVICE_NAME);
+	priv->ears_class = class_create(DEVICE_NAME);
 	if (IS_ERR(priv->ears_class)) {
 		err = PTR_ERR(priv->ears_class);
         dev_err(dev, "class_create failed: %d", err);
@@ -910,7 +911,7 @@ static int tagtagtagears_probe(struct platform_device *pdev) {
     return 0;
 }
 
-static int tagtagtagears_remove(struct platform_device *pdev) {
+static void tagtagtagears_remove(struct platform_device *pdev) {
     struct tagtagtagears_data *priv;
     int ix;
     priv = platform_get_drvdata(pdev);
@@ -928,21 +929,18 @@ static int tagtagtagears_remove(struct platform_device *pdev) {
         }
         unregister_chrdev_region(priv->chrdev, 2);
     }
-    return 0;
 }
 
-#ifdef CONFIG_OF
 static const struct of_device_id tagtagtagears_ids[] = {
     { .compatible = "linux,tagtagtag-ears", },
     { }
 };
 MODULE_DEVICE_TABLE(of, tagtagtagears_ids);
-#endif
 
 static struct platform_driver tagtagtagears_driver = {
     .driver = {
         .name = DRV_NAME,
-        .of_match_table = of_match_ptr(tagtagtagears_ids),
+        .of_match_table = tagtagtagears_ids,
     },
     .probe              = tagtagtagears_probe,
     .remove             = tagtagtagears_remove,

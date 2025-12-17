@@ -2,22 +2,20 @@
 KERNELRELEASE ?= $(shell uname -r)
 
 obj-m += tagtagtag-ears.o
-dtbo-y += tagtagtag-ears.dtbo
 
-targets += $(dtbo-y)
+DTC ?= dtc
 
-# Gracefully supporting the new always-y without cutting off older target with kernel 4.x
-ifeq ($(firstword $(subst ., ,$(KERNELRELEASE))),4)
-	always := $(dtbo-y)
-else
-	always-y := $(dtbo-y)
-endif
+all: tagtagtag-ears.ko tagtagtag-ears.dtbo
 
-all:
+tagtagtag-ears.ko:
 	make -C /lib/modules/$(KERNELRELEASE)/build M=$(PWD) modules
+
+%.dtbo: %-overlay.dts
+	$(DTC) -@ -I dts -O dtb -o $@ $<
 
 clean:
 	make -C /lib/modules/$(KERNELRELEASE)/build M=$(PWD) clean
+	rm -f *.dtbo
 
 install: tagtagtag-ears.ko tagtagtag-ears.dtbo
 	install -o root -m 755 -d /lib/modules/$(KERNELRELEASE)/kernel/input/misc/
